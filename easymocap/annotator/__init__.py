@@ -16,3 +16,5 @@ from .bbox_callback import create_bbox, delete_bbox, delete_all_bbox, copy_previ
 # track
 from .bbox_callback import get_auto_track
 from .bbox_callback import callback_select_bbox_center, callback_select_bbox_corner
+
+auto_pose_track = get_auto_track(mode='kpts')
