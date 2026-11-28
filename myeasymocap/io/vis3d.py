@@ -52,6 +52,8 @@ class Render_multiview(VisBase):
         if not isinstance(imgname, list):
             imgname = [imgname]
         for nv in self.view_list:
+            if nv < 0 or nv >= len(imgname):
+                continue
             basename = os.path.basename(imgname[nv])
             assert os.path.exists(imgname[nv]), imgname[nv]
             vis = cv2.imread(imgname[nv])
