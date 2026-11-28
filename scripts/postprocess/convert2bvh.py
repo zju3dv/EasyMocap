@@ -95,13 +95,15 @@ def setState0():
     bpy.context.view_layer.objects.active = None
 
 def Rodrigues(rotvec):
+    rotvec = np.asarray(rotvec, dtype=float)
     theta = np.linalg.norm(rotvec)
-    r = (rotvec/theta).reshape(3, 1) if theta > 0. else rotvec
+    r = (rotvec / theta).reshape(3, 1) if theta > 0. else rotvec.reshape(3, 1)
+    rx, ry, rz = r.ravel()
     cost = np.cos(theta)
-    mat = np.asarray([[0, -r[2], r[1]],
-                      [r[2], 0, -r[0]],
-                      [-r[1], r[0], 0]])
-    return(cost*np.eye(3) + (1-cost)*r.dot(r.T) + np.sin(theta)*mat)
+    mat = np.asarray([[0, -rz, ry],
+                      [rz, 0, -rx],
+                      [-ry, rx, 0]])
+    return (cost * np.eye(3) + (1 - cost) * r.dot(r.T) + np.sin(theta) * mat)
 
 def rodrigues2bshapes(pose):
     rod_rots = np.asarray(pose).reshape(24, 3)
