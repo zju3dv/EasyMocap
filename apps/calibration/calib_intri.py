@@ -87,12 +87,14 @@ def load_chessboards(chessnames, imagenames, max_image, sample_image=-1, out='de
         shutil.copyfile(imagenames[idx], join(out, '{:06d}.jpg'.format(ii)))
     return k3ds_, k2ds_
 
-def calib_intri_share(path, image, ext):
+def calib_intri_share(path, image, ext, step=1):
+    if step < 1:
+        raise ValueError('step must be >= 1')
     camnames = sorted(os.listdir(join(path, image)))
     camnames = [cam for cam in camnames if os.path.isdir(join(path, image, cam))]
 
-    imagenames = sorted(glob(join(path, image, '*', '*' + ext)))
-    chessnames = sorted(glob(join(path, 'chessboard', '*', '*.json')))
+    imagenames = sorted(glob(join(path, image, '*', '*' + ext)))[::step]
+    chessnames = sorted(glob(join(path, 'chessboard', '*', '*.json')))[::step]
     k3ds_, k2ds_ = load_chessboards(chessnames, imagenames, args.num, args.sample, out=join(args.path, 'output'))
     with Timer('calibrate'):
         print('[Info] start calibration with {} detections'.format(len(k2ds_)))
@@ -120,13 +122,15 @@ def calib_intri_share(path, image, ext):
                 cv2.imwrite(outname, dst)
         write_intri(join(path, 'output', 'intri.yml'), cameras)
 
-def calib_intri(path, image, ext):
+def calib_intri(path, image, ext, step=1):
+    if step < 1:
+        raise ValueError('step must be >= 1')
     camnames = sorted(os.listdir(join(path, image)))
     camnames = [cam for cam in camnames if os.path.isdir(join(path, image, cam))]
     cameras = {}
     for ic, cam in enumerate(camnames):
-        imagenames = sorted(glob(join(path, image, cam, '*'+ext)))
-        chessnames = sorted(glob(join(path, 'chessboard', cam, '*.json')))
+        imagenames = sorted(glob(join(path, image, cam, '*'+ext)))[::step]
+        chessnames = sorted(glob(join(path, 'chessboard', cam, '*.json')))[::step]
         k3ds_, k2ds_ = load_chessboards(chessnames, imagenames, args.num, out=join(args.path, 'output', cam+'_used'))
         k3ds = k3ds_
         k2ds = [np.ascontiguousarray(k2d[:, :-1]) for k2d in k2ds_]
@@ -151,10 +155,13 @@ if __name__ == "__main__":
     parser.add_argument('--ext', type=str, default='.jpg', choices=['.jpg', '.png'])
     parser.add_argument('--num', type=int, default=-1)
     parser.add_argument('--sample', type=int, default=-1)
+    parser.add_argument('--step', type=int, default=1)
     parser.add_argument('--share_intri', action='store_true')
     parser.add_argument('--remove', action='store_true')
     args = parser.parse_args()
+    if args.step < 1:
+        parser.error('--step must be >= 1')
     if args.share_intri:
-        calib_intri_share(args.path, args.image, ext=args.ext)
+        calib_intri_share(args.path, args.image, ext=args.ext, step=args.step)
     else:
-        calib_intri(args.path, args.image, ext=args.ext)
+        calib_intri(args.path, args.image, ext=args.ext, step=args.step)
